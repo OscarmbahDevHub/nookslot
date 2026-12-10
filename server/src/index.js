@@ -6,7 +6,9 @@ const pool = require('./db');
 const app = express();
 app.use(cors());
 app.use(express.json());
+
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/businesses', require('./routes/businesses'));
 
 app.get('/api/health', async (req, res) => {
   try {
