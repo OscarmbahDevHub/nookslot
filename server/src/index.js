@@ -5,7 +5,13 @@ const pool = require('./db');
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/businesses', require('./routes/businesses'));
@@ -14,6 +20,7 @@ app.use('/api', require('./routes/hours'));
 app.use('/api', require('./routes/availability'));
 app.use('/api', require('./routes/bookings'));
 app.use('/api', require('./routes/payments'));
+app.use('/api', require('./routes/webhooks'));
 
 app.get('/api/health', async (req, res) => {
   try {
