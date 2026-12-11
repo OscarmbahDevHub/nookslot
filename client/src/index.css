@@ -1,0 +1,148 @@
+:root {
+  --brand: #0f6e56;
+  --brand-light: #1d9e75;
+  --brand-soft: #e1f5ee;
+  --text: #1a2420;
+  --muted: #5f6b66;
+  --border: #dfe5e2;
+  --bg: #f7faf9;
+  --white: #ffffff;
+  --danger: #b3261e;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+a {
+  color: var(--brand);
+  text-decoration: none;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.site-header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+
+.site-header .container {
+  display: flex;
+  align-items: center;
+  height: 64px;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-text {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.logo-text span {
+  color: var(--brand-light);
+}
+
+.hero {
+  padding: 56px 0 24px;
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: 2rem;
+  margin: 0 0 8px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.search-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.input {
+  flex: 1;
+  padding: 12px 14px;
+  font-size: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.input:focus {
+  outline: 2px solid var(--brand-light);
+  border-color: transparent;
+}
+
+.btn {
+  padding: 12px 18px;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--white);
+  background: var(--brand);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--brand-light);
+}
+
+.page {
+  padding: 32px 0 64px;
+}
+
+.page h1 {
+  margin: 0 0 4px;
+}
+
+.card {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  margin-top: 12px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.card h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+
+.card p {
+  margin: 0;
+}
+
+.price {
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.error {
+  color: var(--danger);
+}
