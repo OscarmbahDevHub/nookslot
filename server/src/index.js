@@ -21,6 +21,7 @@ app.use('/api', require('./routes/availability'));
 app.use('/api', require('./routes/bookings'));
 app.use('/api', require('./routes/payments'));
 app.use('/api', require('./routes/webhooks'));
+app.use('/api', require('./routes/dashboard'));
 
 app.get('/api/health', async (req, res) => {
   try {
@@ -33,4 +34,4 @@ app.get('/api/health', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Nookslot API running on port ${PORT}`));
+app.listen(PORT, () => console.log(`Nookslot API running on port 5000`));
