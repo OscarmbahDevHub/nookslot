@@ -1,0 +1,51 @@
+.back-link {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: 0.95rem;
+}
+
+.date-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 20px 0;
+  max-width: 260px;
+}
+
+.date-row label {
+  font-weight: 500;
+}
+
+.slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.slot-btn {
+  padding: 10px 0;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.slot-btn:hover {
+  border-color: var(--brand-light);
+}
+
+.slot-btn.selected {
+  color: var(--white);
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.summary {
+  margin-top: 20px;
+  padding: 14px 16px;
+  background: var(--brand-soft);
+  border-radius: 12px;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 
 const naira = new Intl.NumberFormat('en-NG', {
   style: 'currency',
@@ -75,6 +75,13 @@ export default function BusinessPage() {
                 {service.deposit_percent}% deposit
               </div>
             )}
+            <Link
+              className="btn"
+              style={{ display: 'inline-block', marginTop: 10, fontSize: '0.95rem' }}
+              to={`/b/${slug}/book/${service.id}`}
+            >
+              Book
+            </Link>
           </div>
         </div>
       ))}
