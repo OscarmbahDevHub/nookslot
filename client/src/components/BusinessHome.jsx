@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import BusinessPanel from './BusinessPanel'
 import HoursPanel from './HoursPanel'
+import PayoutPanel from './PayoutPanel'
 import ServicesPanel from './ServicesPanel'
 import '../manage.css'
 
@@ -9,6 +10,7 @@ const TABS = [
   { id: 'bookings', label: 'Bookings' },
   { id: 'services', label: 'Services' },
   { id: 'hours', label: 'Opening hours' },
+  { id: 'payouts', label: 'Payouts' },
 ]
 
 export default function BusinessHome({ business, token }) {
@@ -39,6 +41,7 @@ export default function BusinessHome({ business, token }) {
           </p>
           {tab === 'services' && <ServicesPanel business={business} token={token} />}
           {tab === 'hours' && <HoursPanel business={business} token={token} />}
+          {tab === 'payouts' && <PayoutPanel business={business} token={token} />}
         </>
       )}
     </>

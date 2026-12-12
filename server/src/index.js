@@ -23,6 +23,7 @@ app.use('/api', require('./routes/payments'));
 app.use('/api', require('./routes/webhooks'));
 app.use('/api', require('./routes/dashboard'));
 app.use('/api', require('./routes/cancellations'));
+app.use('/api', require('./routes/payout'));
 
 app.get('/api/health', async (req, res) => {
   try {

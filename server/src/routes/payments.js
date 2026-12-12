@@ -1,26 +1,11 @@
 const express = require('express');
 const crypto = require('crypto');
 const pool = require('../db');
+const { paystack } = require('../lib/paystack');
 
 const router = express.Router();
 
-const PAYSTACK_URL = 'https://api.paystack.co';
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
-
-async function paystack(path, options = {}) {
-  const response = await fetch(`${PAYSTACK_URL}${path}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-      'Content-Type': 'application/json',
-    },
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok || body.status === false) {
-    throw new Error(body.message || `Paystack error ${response.status}`);
-  }
-  return body.data;
-}
 
 async function getReceipt(bookingId, reference) {
   const result = await pool.query(
@@ -70,8 +55,10 @@ router.post('/bookings/:id/pay', async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT b.id, b.status, b.deposit_kobo, b.hold_expires_at,
-              COALESCE(b.guest_email, u.email) AS email
+              COALESCE(b.guest_email, u.email) AS email,
+              bus.paystack_subaccount
        FROM bookings b
+       JOIN businesses bus ON bus.id = b.business_id
        LEFT JOIN users u ON u.id = b.customer_id
        WHERE b.id = $1`,
       [req.params.id]
@@ -100,17 +87,24 @@ router.post('/bookings/:id/pay', async (req, res) => {
       [booking.id, reference, amountKobo]
     );
 
+    const payload = {
+      email: booking.email,
+      amount: amountKobo,
+      reference,
+      currency: 'NGN',
+      callback_url: `${CLIENT_URL}/payment/complete`,
+      metadata: { booking_id: booking.id },
+    };
+
+    // If the business has a payout account, Paystack splits the payment for us
+    if (booking.paystack_subaccount) {
+      payload.subaccount = booking.paystack_subaccount;
+    }
+
     try {
       const data = await paystack('/transaction/initialize', {
         method: 'POST',
-        body: JSON.stringify({
-          email: booking.email,
-          amount: amountKobo,
-          reference,
-          currency: 'NGN',
-          callback_url: `${CLIENT_URL}/payment/complete`,
-          metadata: { booking_id: booking.id },
-        }),
+        body: JSON.stringify(payload),
       });
 
       res.json({
