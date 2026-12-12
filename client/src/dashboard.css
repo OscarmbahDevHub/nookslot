@@ -1,0 +1,119 @@
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.stat {
+  padding: 14px 16px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.stat-value {
+  margin-top: 4px;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.select {
+  padding: 8px 10px;
+  font-size: 0.95rem;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-radius: 999px;
+}
+
+.badge-confirmed {
+  color: #0f6e56;
+  background: #e1f5ee;
+}
+
+.badge-pending {
+  color: #8a5a00;
+  background: #fff4e5;
+}
+
+.badge-cancelled,
+.badge-expired {
+  color: var(--muted);
+  background: #eceff1;
+}
+
+.badge-completed {
+  color: #1f4e8c;
+  background: #e8f0fe;
+}
+
+.booking-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.btn-small {
+  margin-top: 10px;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+.btn-danger {
+  color: var(--danger);
+  background: var(--white);
+  border: 1px solid var(--danger);
+}
+
+.btn-danger:hover {
+  color: var(--white);
+  background: var(--danger);
+}
+
+.notice-ok {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--brand-soft);
+  border-radius: 12px;
+}
+
+.notice-warn {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: #fff4e5;
+  border-radius: 12px;
+}
+
+.small-text {
+  font-size: 0.85rem;
+}
