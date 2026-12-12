@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth-context'
-import BusinessPanel from '../components/BusinessPanel'
+import BusinessHome from '../components/BusinessHome'
 import CreateBusiness from '../components/CreateBusiness'
 import '../dashboard.css'
 
@@ -62,7 +62,7 @@ function OwnerHome({ user, token }) {
       <CreateBusiness token={token} onCreated={() => setReloadCount((count) => count + 1)} />
     )
   } else {
-    content = <BusinessPanel business={result.businesses[0]} token={token} />
+    content = <BusinessHome business={result.businesses[0]} token={token} />
   }
 
   return (
