@@ -1,0 +1,77 @@
+.receipt {
+  padding: 24px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.receipt-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 8px;
+  font-size: 1.6rem;
+  color: var(--white);
+  background: var(--brand);
+  border-radius: 50%;
+}
+
+.receipt h1 {
+  margin: 4px 0;
+}
+
+.receipt-rows {
+  margin: 20px 0;
+  text-align: left;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.receipt-row span:first-child {
+  color: var(--muted);
+}
+
+.receipt-row span:last-child {
+  font-weight: 500;
+  text-align: right;
+  word-break: break-all;
+}
+
+.receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-outline {
+  color: var(--brand);
+  background: var(--white);
+  border: 1px solid var(--brand);
+}
+
+.btn-outline:hover {
+  color: var(--white);
+}
+
+.notice {
+  padding: 14px 16px;
+  background: #fff4e5;
+  border-radius: 12px;
+}
+
+@media print {
+  .site-header,
+  .receipt-actions {
+    display: none;
+  }
+}

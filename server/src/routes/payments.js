@@ -5,7 +5,7 @@ const pool = require('../db');
 const router = express.Router();
 
 const PAYSTACK_URL = 'https://api.paystack.co';
-const APP_URL = process.env.APP_URL || 'http://localhost:5000';
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 
 async function paystack(path, options = {}) {
   const response = await fetch(`${PAYSTACK_URL}${path}`, {
@@ -22,12 +22,43 @@ async function paystack(path, options = {}) {
   return body.data;
 }
 
-async function getBooking(id) {
+async function getReceipt(bookingId, reference) {
   const result = await pool.query(
-    'SELECT id, status, starts_at, ends_at FROM bookings WHERE id = $1',
-    [id]
+    `SELECT b.id, b.status, b.starts_at, b.ends_at, b.total_kobo, b.deposit_kobo,
+            COALESCE(b.guest_name, u.full_name) AS customer_name,
+            s.name AS service_name,
+            bus.name AS business_name, bus.slug AS business_slug, bus.timezone,
+            p.reference, p.amount_kobo AS paid_kobo, p.paid_at
+     FROM bookings b
+     JOIN services s ON s.id = b.service_id
+     JOIN businesses bus ON bus.id = b.business_id
+     LEFT JOIN users u ON u.id = b.customer_id
+     LEFT JOIN payments p ON p.reference = $2
+     WHERE b.id = $1`,
+    [bookingId, reference]
   );
-  return result.rows[0];
+  const r = result.rows[0];
+  if (!r) return null;
+
+  const total = Number(r.total_kobo);
+  const paid = Number(r.paid_kobo || 0);
+
+  return {
+    id: r.id,
+    status: r.status,
+    customer_name: r.customer_name,
+    service_name: r.service_name,
+    business_name: r.business_name,
+    business_slug: r.business_slug,
+    timezone: r.timezone,
+    starts_at: r.starts_at,
+    ends_at: r.ends_at,
+    total_naira: total / 100,
+    paid_naira: paid / 100,
+    balance_naira: (total - paid) / 100,
+    reference: r.reference,
+    paid_at: r.paid_at,
+  };
 }
 
 // Start a payment for a pending booking
@@ -77,7 +108,7 @@ router.post('/bookings/:id/pay', async (req, res) => {
           amount: amountKobo,
           reference,
           currency: 'NGN',
-          callback_url: `${APP_URL}/api/payments/verify`,
+          callback_url: `${CLIENT_URL}/payment/complete`,
           metadata: { booking_id: booking.id },
         }),
       });
@@ -104,7 +135,7 @@ router.post('/bookings/:id/pay', async (req, res) => {
 });
 
 // Check a payment with Paystack and confirm the booking.
-// Paystack sends the customer here after paying, with ?reference=...
+// The React page calls this after Paystack sends the customer back with ?reference=...
 router.get('/payments/verify', async (req, res) => {
   const { reference } = req.query;
 
@@ -124,7 +155,10 @@ router.get('/payments/verify', async (req, res) => {
     }
 
     if (payment.status === 'success') {
-      return res.json({ payment: 'success', booking: await getBooking(payment.booking_id) });
+      return res.json({
+        payment: 'success',
+        booking: await getReceipt(payment.booking_id, reference),
+      });
     }
 
     const data = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`);
@@ -160,7 +194,10 @@ router.get('/payments/verify', async (req, res) => {
       throw err;
     }
 
-    res.json({ payment: 'success', booking: await getBooking(payment.booking_id) });
+    res.json({
+      payment: 'success',
+      booking: await getReceipt(payment.booking_id, reference),
+    });
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ error: 'Something went wrong' });
