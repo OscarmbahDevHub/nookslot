@@ -1,0 +1,153 @@
+# Nookslot
+
+Multi-business booking platform with Paystack payments. Businesses such as salons, clinics and tutors get their own booking page. Customers pick a time, pay a deposit online and get a printable receipt. Owners manage services, opening hours, bookings, refunds and payouts from a dashboard.
+
+**Stack:** React (Vite) · Node.js / Express · PostgreSQL · Paystack
+
+## Features
+
+**Customers**
+- Browse a business's services and prices
+- See free time slots for any date, calculated from opening hours and existing bookings
+- Book as a guest, with a 15-minute hold on the chosen time while paying
+- Pay the deposit through Paystack and get a printable receipt
+
+**Business owners**
+- Sign up, log in and create a business with its own booking address
+- Add and remove services (price, duration, deposit percentage)
+- Set weekly opening hours
+- Dashboard with revenue, upcoming bookings and a filterable bookings list
+- Cancel a booking and refund the deposit through Paystack
+- Connect a bank account to receive payouts; the platform keeps a 5% commission through Paystack split payments
+
+## How a payment works
+
+1. The customer picks a service and a free time. The server creates a `pending` booking and holds the slot for 15 minutes.
+2. The server starts a Paystack transaction (with the business's subaccount, if it has one) and redirects the customer to Paystack's checkout page.
+3. After paying, the customer returns to the app. The server asks Paystack whether the payment really succeeded and checks that the amount matches, then marks the booking `confirmed`.
+4. Paystack also sends a signed webhook. This confirms the booking even if the customer closes the tab before returning.
+
+## Design decisions
+
+- **No double bookings.** A PostgreSQL exclusion constraint (`btree_gist`) rejects overlapping `pending` or `confirmed` bookings for the same business, so two customers can never get the same slot, even with simultaneous requests.
+- **Money in kobo.** Amounts are stored as integers in kobo, the unit Paystack uses, to avoid rounding errors. The API converts to naira for display.
+- **Webhook safety.** Each webhook's HMAC-SHA512 signature is checked against the raw request body. Events are stored with a unique key, so a retried webhook never confirms a booking twice.
+- **Never trust the redirect alone.** Payments are verified with Paystack and the amount is compared with what the server expected.
+- **Abandoned checkouts free their slot.** Unpaid holds expire after 15 minutes and stop blocking the time.
+- **Time zones.** Opening hours and slots are calculated in each business's time zone by PostgreSQL.
+- **Ownership checks.** An owner can only read or change their own business, services, hours and bookings.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 20 or newer
+- PostgreSQL 14 or newer
+- A free [Paystack](https://paystack.com) account (use **Test mode** and your test keys)
+
+### 1. Database
+
+```
+createdb nookslot
+psql -d nookslot -f server/db/schema.sql
+psql -d nookslot -f server/db/002_payouts.sql
+```
+
+### 2. Server
+
+```
+cd server
+npm install
+```
+
+Copy `server/.env.example` to `server/.env` and fill in your own values, then:
+
+```
+npm run dev
+```
+
+The API runs on `http://localhost:5000`. Check it at `http://localhost:5000/api/health`.
+
+### 3. Client
+
+```
+cd client
+npm install
+npm run dev
+```
+
+The app runs on `http://localhost:5173`. Vite proxies `/api` requests to the server.
+
+### 4. Try it
+
+1. Open `/login`, choose **Sign up** and create an owner account.
+2. Create your business, then add a service and opening hours.
+3. Open your booking page (`/b/your-business-address`), book a time and pay.
+
+Paystack test card: `4084 0840 8408 4081`, any future expiry, CVV `408` (see Paystack's test payments page, as these can change).
+
+For payouts in test mode, Zenith Bank with account number `1000000001` was accepted when this project was built.
+
+### Testing webhooks locally
+
+Paystack can't reach `localhost`, so use a tunnel such as Cloudflare Tunnel:
+
+```
+cloudflared tunnel --url http://localhost:5000
+```
+
+Then set the **Test Webhook URL** in your Paystack dashboard (Settings, then API Keys & Webhooks) to:
+
+```
+https://YOUR-TUNNEL-ADDRESS/api/webhooks/paystack
+```
+
+The tunnel address changes each time you restart it.
+
+## API overview
+
+| Area | Endpoints |
+| --- | --- |
+| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
+| Businesses | `POST /api/businesses`, `GET /api/businesses/mine`, `GET /api/businesses/:slug` |
+| Services | `POST /api/businesses/:businessId/services`, `GET /api/businesses/:slug/services`, `PUT /api/services/:id` |
+| Opening hours | `PUT /api/businesses/:businessId/working-hours`, `GET /api/businesses/:slug/working-hours` |
+| Availability | `GET /api/businesses/:slug/availability?date=YYYY-MM-DD&service_id=...` |
+| Bookings | `POST /api/businesses/:slug/bookings`, `POST /api/bookings/:id/pay`, `POST /api/bookings/:id/cancel` |
+| Payments | `GET /api/payments/verify?reference=...`, `POST /api/webhooks/paystack` |
+| Dashboard | `GET /api/businesses/:businessId/bookings`, `GET /api/businesses/:businessId/summary` |
+| Payouts | `GET /api/banks`, `GET` and `PUT /api/businesses/:businessId/payout` |
+
+## Project structure
+
+```
+nookslot/
+  client/                React app
+    src/
+      components/        dashboard panels, logo
+      pages/             home, booking, payment confirmation, login, dashboard
+  server/                Express API
+    db/                  schema.sql and migrations
+    src/
+      routes/            auth, businesses, services, hours, availability,
+                         bookings, payments, webhooks, dashboard,
+                         cancellations, payout
+      middleware/        login and role checks
+      lib/               Paystack helper
+```
+
+## Known limitations
+
+- Refunds are marked `refunded` when Paystack accepts the request. The final refund result is not tracked yet.
+- No confirmation emails yet.
+- No automated tests yet.
+- Customers have no login-based booking history. They book as guests, although the API supports customer accounts.
+- Runs against Paystack test mode only. Real payouts would need verified bank details.
+
+## Roadmap
+
+- Tests and CI
+- Deployment with a permanent webhook address
+- Confirmation emails
+- Refund webhook handling
+- Monthly subscription plans
