@@ -4,6 +4,16 @@ Multi-business booking platform with Paystack payments. Businesses such as salon
 
 **Stack:** React (Vite) · Node.js / Express · PostgreSQL · Paystack
 
+## Screenshots
+
+| Booking page | Receipt |
+| --- | --- |
+| ![Booking page with time slots and booking form](docs/screenshots/booking.png) | ![Booking confirmation and receipt](docs/screenshots/receipt.png) |
+
+| Owner dashboard | Payouts |
+| --- | --- |
+| ![Owner dashboard with revenue and bookings](docs/screenshots/dashboard.png) | ![Payout bank account settings](docs/screenshots/payouts.png) |
+
 ## Features
 
 **Customers**
@@ -134,6 +144,7 @@ nookslot/
                          cancellations, payout
       middleware/        login and role checks
       lib/               Paystack helper
+  docs/screenshots/      images used in this README
 ```
 
 ## Known limitations
