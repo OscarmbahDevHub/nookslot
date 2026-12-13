@@ -3,26 +3,48 @@ const { app } = require('./helpers')
 
 let counter = 0
 
-function uniqueEmail(prefix) {
+function nextNumber() {
   counter += 1
-  return `${prefix}${counter}@test.com`
+  return counter
+}
+
+function uniqueEmail(prefix) {
+  return `${prefix}${nextNumber()}@test.com`
+}
+
+function uniqueName() {
+  return `Glow Salon ${nextNumber()}`
 }
 
 function auth(token) {
   return { Authorization: `Bearer ${token}` }
 }
 
+function mustBe(res, expectedStatus, what) {
+  if (res.status !== expectedStatus) {
+    throw new Error(
+      `Test setup failed while ${what}: got ${res.status} ${JSON.stringify(res.body)}`
+    )
+  }
+  return res
+}
+
 async function registerAndLogin({ role = 'owner', email, password = 'Password123' } = {}) {
   const address = email || uniqueEmail(role)
-  await request(app)
+  const register = await request(app)
     .post('/api/auth/register')
     .send({ email: address, password, full_name: 'Test User', role })
+  mustBe(register, 201, 'registering a user')
+
   const login = await request(app).post('/api/auth/login').send({ email: address, password })
+  mustBe(login, 200, 'logging in')
+
   return { token: login.body.token, user: login.body.user, email: address, password }
 }
 
-async function createBusiness(token, name = 'Glow Salon') {
+async function createBusiness(token, name = uniqueName()) {
   const res = await request(app).post('/api/businesses').set(auth(token)).send({ name })
+  mustBe(res, 201, 'creating a business')
   return res.body
 }
 
@@ -37,6 +59,7 @@ async function createService(token, businessId, overrides = {}) {
       deposit_percent: 50,
       ...overrides,
     })
+  mustBe(res, 201, 'creating a service')
   return res.body
 }
 
@@ -47,10 +70,11 @@ async function openWeekdays(token, businessId) {
     opens_at: '09:00',
     closes_at: '18:00',
   }))
-  await request(app)
+  const res = await request(app)
     .put(`/api/businesses/${businessId}/working-hours`)
     .set(auth(token))
     .send({ hours })
+  mustBe(res, 200, 'setting opening hours')
 }
 
 // An owner with a business, a 2-hour service (25,000 naira, 50% deposit) and opening hours
