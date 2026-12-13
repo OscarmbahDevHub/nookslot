@@ -1,5 +1,7 @@
 # Nookslot
 
+[![CI](https://github.com/OscarmbahDevHub/nookslot/actions/workflows/ci.yml/badge.svg)](https://github.com/OscarmbahDevHub/nookslot/actions/workflows/ci.yml)
+
 Multi-business booking platform with Paystack payments. Businesses such as salons, clinics and tutors get their own booking page. Customers pick a time, pay a deposit online and get a printable receipt. Owners manage services, opening hours, bookings, refunds and payouts from a dashboard.
 
 **Stack:** React (Vite) · Node.js / Express · PostgreSQL · Paystack
@@ -45,7 +47,7 @@ Multi-business booking platform with Paystack payments. Businesses such as salon
 - **Never trust the redirect alone.** Payments are verified with Paystack and the amount is compared with what the server expected.
 - **Abandoned checkouts free their slot.** Unpaid holds expire after 15 minutes and stop blocking the time.
 - **Time zones.** Opening hours and slots are calculated in each business's time zone by PostgreSQL.
-- **Ownership checks.** An owner can only read or change their own business, services, hours and bookings.
+- **Ownership checks.** An owner can only read or change their own business, services, hours and bookings. Another owner's ids return `404`.
 
 ## Getting started
 
@@ -114,6 +116,32 @@ https://YOUR-TUNNEL-ADDRESS/api/webhooks/paystack
 
 The tunnel address changes each time you restart it.
 
+## Running the tests
+
+The server has 42 automated tests, using Node's built-in test runner and Supertest. They run against a separate database so your real data is never touched.
+
+```
+createdb nookslot_test
+psql -d nookslot_test -f server/db/schema.sql
+psql -d nookslot_test -f server/db/002_payouts.sql
+```
+
+Add `TEST_DATABASE_URL` to `server/.env` (the database name must end in `_test`, because the tests wipe it), then:
+
+```
+cd server
+npm test
+```
+
+What is covered:
+
+- **Webhooks:** missing, wrong and tampered signatures are rejected; a valid event confirms a booking once; repeats are ignored; wrong amounts and unknown payments change nothing
+- **Bookings:** double bookings and overlaps are blocked; back-to-back bookings work; opening hours, past times and guest details are enforced; unpaid holds expire and free their slot
+- **Auth:** passwords are hashed and never returned; duplicate emails and weak passwords are rejected; unknown roles become customers; errors do not reveal which emails exist
+- **Ownership:** one owner cannot read or change another owner's business, services, hours, bookings, revenue, payout account or cancellations
+
+GitHub Actions runs the same tests against a fresh PostgreSQL database, and builds the React app, on every push.
+
 ## API overview
 
 | Area | Endpoints |
@@ -132,6 +160,7 @@ The tunnel address changes each time you restart it.
 
 ```
 nookslot/
+  .github/workflows/     CI: tests and client build
   client/                React app
     src/
       components/        dashboard panels, logo
@@ -139,11 +168,14 @@ nookslot/
   server/                Express API
     db/                  schema.sql and migrations
     src/
+      app.js             Express app (used by the server and the tests)
+      index.js           starts the server
       routes/            auth, businesses, services, hours, availability,
                          bookings, payments, webhooks, dashboard,
                          cancellations, payout
       middleware/        login and role checks
       lib/               Paystack helper
+    tests/               automated tests
   docs/screenshots/      images used in this README
 ```
 
@@ -151,13 +183,13 @@ nookslot/
 
 - Refunds are marked `refunded` when Paystack accepts the request. The final refund result is not tracked yet.
 - No confirmation emails yet.
-- No automated tests yet.
+- Tests cover the server only; the React app has no automated tests yet.
+- Tests do not call Paystack. Payment start, verification and refunds were tested by hand in Paystack's test mode.
 - Customers have no login-based booking history. They book as guests, although the API supports customer accounts.
 - Runs against Paystack test mode only. Real payouts would need verified bank details.
 
 ## Roadmap
 
-- Tests and CI
 - Deployment with a permanent webhook address
 - Confirmation emails
 - Refund webhook handling
