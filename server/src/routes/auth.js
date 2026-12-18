@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { DEMO_EMAIL } = require('../lib/demo');
 
 const router = express.Router();
 
@@ -65,6 +66,32 @@ router.post('/login', async (req, res) => {
       token,
       user: { id: user.id, email: user.email, full_name: user.full_name, role: user.role },
     });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
+  }
+});
+
+// One-click login for the shared demo owner account (created by scripts/seed-demo.js)
+router.post('/demo', async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT id, email, full_name, role FROM users WHERE email = $1 AND role = 'owner'",
+      [DEMO_EMAIL]
+    );
+    const user = result.rows[0];
+
+    if (!user) {
+      return res.status(404).json({ error: 'The demo account is not set up' });
+    }
+
+    const token = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: '1d' }
+    );
+
+    res.json({ token, user });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Something went wrong' });
