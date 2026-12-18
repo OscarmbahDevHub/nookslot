@@ -4,7 +4,19 @@
 
 Multi-business booking platform with Paystack payments. Businesses such as salons, clinics and tutors get their own booking page. Customers pick a time, pay a deposit online and get a printable receipt. Owners manage services, opening hours, bookings, refunds and payouts from a dashboard.
 
+**Live demo:** [nookslot.onrender.com](https://nookslot.onrender.com)
+
 **Stack:** React (Vite) · Node.js / Express · PostgreSQL · Paystack
+
+## Try the live demo
+
+1. Open [nookslot.onrender.com/b/glow-salon](https://nookslot.onrender.com/b/glow-salon), pick a service, a date and a time, and fill in the form.
+2. Pay on Paystack's checkout page with the **test card** `4084 0840 8408 4081`, any future expiry date and CVV `408`. If it asks for a PIN or OTP, use `0000` or `123456`. Test mode is on, so no real money moves.
+3. You return to a confirmation page with a printable receipt.
+
+To see the owner side, open `/login`, choose **Sign up**, and create an owner account. You can then create a business, add services and opening hours, and view bookings.
+
+The demo runs on free hosting. If nobody has visited for a while, the first page load can take about a minute while the server wakes up.
 
 ## Screenshots
 
@@ -49,7 +61,28 @@ Multi-business booking platform with Paystack payments. Businesses such as salon
 - **Time zones.** Opening hours and slots are calculated in each business's time zone by PostgreSQL.
 - **Ownership checks.** An owner can only read or change their own business, services, hours and bookings. Another owner's ids return `404`.
 
-## Getting started
+## Deployment
+
+The live demo runs as a single web service that serves both the API and the built React app, so there is one address and no cross-origin setup.
+
+- **App:** [Render](https://render.com) free web service
+- **Database:** [Neon](https://neon.com) free PostgreSQL
+- **Build command:** `npm install --include=dev --prefix client && npm run build --prefix client && npm install --prefix server`
+- **Start command:** `node server/src/index.js`
+
+Environment variables set on the host:
+
+| Variable | Purpose |
+| --- | --- |
+| `NODE_ENV` | `production`, which makes Express serve the React build |
+| `DATABASE_URL` | Connection string of the hosted PostgreSQL database |
+| `JWT_SECRET` | Long random string used to sign login tokens |
+| `PAYSTACK_SECRET_KEY` | Paystack secret key (test key for the demo) |
+| `CLIENT_URL` | The public address of the app, where Paystack sends customers after paying |
+
+The Paystack **Test Webhook URL** is set to `https://nookslot.onrender.com/api/webhooks/paystack`.
+
+## Getting started locally
 
 ### Prerequisites
 
@@ -168,7 +201,7 @@ nookslot/
   server/                Express API
     db/                  schema.sql and migrations
     src/
-      app.js             Express app (used by the server and the tests)
+      app.js             Express app (also serves the React build in production)
       index.js           starts the server
       routes/            auth, businesses, services, hours, availability,
                          bookings, payments, webhooks, dashboard,
@@ -181,6 +214,7 @@ nookslot/
 
 ## Known limitations
 
+- The demo runs on free hosting, so the first visit after a quiet period takes about a minute while the server wakes up.
 - Refunds are marked `refunded` when Paystack accepts the request. The final refund result is not tracked yet.
 - No confirmation emails yet.
 - Tests cover the server only; the React app has no automated tests yet.
@@ -190,7 +224,6 @@ nookslot/
 
 ## Roadmap
 
-- Deployment with a permanent webhook address
 - Confirmation emails
 - Refund webhook handling
 - Monthly subscription plans
