@@ -48,6 +48,12 @@ export default function AuthProvider({ children }) {
     return data.user
   }
 
+  async function demoLogin() {
+    const data = await post('/api/auth/demo', {})
+    saveAuth({ token: data.token, user: data.user })
+    return data.user
+  }
+
   async function register(fields) {
     await post('/api/auth/register', fields)
     return login(fields.email, fields.password)
@@ -57,7 +63,7 @@ export default function AuthProvider({ children }) {
     saveAuth(EMPTY)
   }
 
-  const value = { token: auth.token, user: auth.user, login, register, logout }
+  const value = { token: auth.token, user: auth.user, login, demoLogin, register, logout }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
