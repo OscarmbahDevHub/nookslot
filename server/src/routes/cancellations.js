@@ -1,26 +1,11 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { paystack } = require('../lib/paystack');
 
 const router = express.Router();
 
-const PAYSTACK_URL = 'https://api.paystack.co';
 const FREE_CANCEL_HOURS = 24;
-
-async function paystack(path, options = {}) {
-  const response = await fetch(`${PAYSTACK_URL}${path}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-      'Content-Type': 'application/json',
-    },
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok || body.status === false) {
-    throw new Error(body.message || `Paystack error ${response.status}`);
-  }
-  return body.data;
-}
 
 // The business owner, or the logged-in customer who made the booking, can cancel
 router.post('/bookings/:id/cancel', requireAuth, async (req, res) => {
@@ -87,20 +72,26 @@ router.post('/bookings/:id/cancel', requireAuth, async (req, res) => {
       });
     }
 
-    try {
-      await paystack('/refund', {
-        method: 'POST',
-        body: JSON.stringify({ transaction: payment.reference }),
-      });
-    } catch (err) {
-      console.error('Refund failed:', err.message);
-      // Put the booking back, because the customer has not been refunded
-      await pool
-        .query("UPDATE bookings SET status = 'confirmed' WHERE id = $1 AND status = 'cancelled'", [
-          booking.id,
-        ])
-        .catch((e) => console.error('Needs manual attention, booking', booking.id, e.message));
-      return res.status(502).json({ error: 'Refund failed, so the booking was not cancelled' });
+    // Sample bookings in the shared demo account carry made-up payment references,
+    // so there is nothing to refund at Paystack
+    const isDemoPayment = payment.reference.startsWith('DEMO-');
+
+    if (!isDemoPayment) {
+      try {
+        await paystack('/refund', {
+          method: 'POST',
+          body: JSON.stringify({ transaction: payment.reference }),
+        });
+      } catch (err) {
+        console.error('Refund failed:', err.message);
+        // Put the booking back, because the customer has not been refunded
+        await pool
+          .query("UPDATE bookings SET status = 'confirmed' WHERE id = $1 AND status = 'cancelled'", [
+            booking.id,
+          ])
+          .catch((e) => console.error('Needs manual attention, booking', booking.id, e.message));
+        return res.status(502).json({ error: 'Refund failed, so the booking was not cancelled' });
+      }
     }
 
     await pool.query("UPDATE payments SET status = 'refunded' WHERE id = $1", [payment.id]);
@@ -110,7 +101,9 @@ router.post('/bookings/:id/cancel', requireAuth, async (req, res) => {
       status: 'cancelled',
       refund: 'full',
       refund_naira: Number(payment.amount_kobo) / 100,
-      message: 'Refund requested. It can take a few days to reach the customer.',
+      message: isDemoPayment
+        ? 'Demo booking cancelled. No real money was involved.'
+        : 'Refund requested. It can take a few days to reach the customer.',
     });
   } catch (err) {
     if (err.code === '22P02') {
