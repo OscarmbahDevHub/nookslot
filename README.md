@@ -10,13 +10,23 @@ Multi-business booking platform with Paystack payments. Businesses such as salon
 
 ## Try the live demo
 
-1. Open [nookslot.onrender.com/b/glow-salon](https://nookslot.onrender.com/b/glow-salon), pick a service, a date and a time, and fill in the form.
+**As a customer**
+
+1. Open [nookslot.onrender.com/b/demo-salon](https://nookslot.onrender.com/b/demo-salon), pick a service, a date and a time, and fill in the form.
 2. Pay on Paystack's checkout page with the **test card** `4084 0840 8408 4081`, any future expiry date and CVV `408`. If it asks for a PIN or OTP, use `0000` or `123456`. Test mode is on, so no real money moves.
 3. You return to a confirmation page with a printable receipt.
 
-To see the owner side, open `/login`, choose **Sign up**, and create an owner account. You can then create a business, add services and opening hours, and view bookings.
+**As the business owner**
 
-The demo runs on free hosting. If nobody has visited for a while, the first page load can take about a minute while the server wakes up.
+Open [nookslot.onrender.com/login](https://nookslot.onrender.com/login) and click **Try the demo (no sign-up needed)**. You are logged in to a shared owner account for "Demo Salon", with sample services, opening hours and bookings. Look around the dashboard, the Services, Opening hours and Payouts tabs, and try cancelling a booking.
+
+You can also sign up for your own owner account and build a business from scratch.
+
+Notes about the demo:
+
+- The demo owner account is shared, so anything you change is visible to other visitors. Its sample data is reset from time to time.
+- Cancelling a sample booking does not call Paystack, because the sample payments are not real.
+- It runs on free hosting. If nobody has visited for a while, the first page load can take about a minute while the server wakes up.
 
 ## Screenshots
 
@@ -57,9 +67,11 @@ The demo runs on free hosting. If nobody has visited for a while, the first page
 - **Money in kobo.** Amounts are stored as integers in kobo, the unit Paystack uses, to avoid rounding errors. The API converts to naira for display.
 - **Webhook safety.** Each webhook's HMAC-SHA512 signature is checked against the raw request body. Events are stored with a unique key, so a retried webhook never confirms a booking twice.
 - **Never trust the redirect alone.** Payments are verified with Paystack and the amount is compared with what the server expected.
+- **Refunds cannot fail silently.** A booking is only cancelled for good if Paystack accepts the refund; otherwise it goes back to `confirmed`.
 - **Abandoned checkouts free their slot.** Unpaid holds expire after 15 minutes and stop blocking the time.
 - **Time zones.** Opening hours and slots are calculated in each business's time zone by PostgreSQL.
 - **Ownership checks.** An owner can only read or change their own business, services, hours and bookings. Another owner's ids return `404`.
+- **Safe demo account.** The shared demo owner has a random password that nobody knows; the one-click button is the only way in. Re-running the seed script rebuilds the demo data without touching anyone else's.
 
 ## Deployment
 
@@ -113,6 +125,12 @@ npm run dev
 
 The API runs on `http://localhost:5000`. Check it at `http://localhost:5000/api/health`.
 
+To create the sample "Demo Salon" account with its services and bookings, run this from the `server` folder (it can be run again at any time to reset the sample data):
+
+```
+npm run seed:demo
+```
+
 ### 3. Client
 
 ```
@@ -125,8 +143,8 @@ The app runs on `http://localhost:5173`. Vite proxies `/api` requests to the ser
 
 ### 4. Try it
 
-1. Open `/login`, choose **Sign up** and create an owner account.
-2. Create your business, then add a service and opening hours.
+1. Open `/login` and click **Try the demo**, or choose **Sign up** to create your own owner account.
+2. With your own account: create your business, then add a service and opening hours.
 3. Open your booking page (`/b/your-business-address`), book a time and pay.
 
 Paystack test card: `4084 0840 8408 4081`, any future expiry, CVV `408` (see Paystack's test payments page, as these can change).
@@ -151,7 +169,7 @@ The tunnel address changes each time you restart it.
 
 ## Running the tests
 
-The server has 42 automated tests, using Node's built-in test runner and Supertest. They run against a separate database so your real data is never touched.
+The server has 52 automated tests, using Node's built-in test runner and Supertest. They run against a separate database so your real data is never touched.
 
 ```
 createdb nookslot_test
@@ -172,6 +190,8 @@ What is covered:
 - **Bookings:** double bookings and overlaps are blocked; back-to-back bookings work; opening hours, past times and guest details are enforced; unpaid holds expire and free their slot
 - **Auth:** passwords are hashed and never returned; duplicate emails and weak passwords are rejected; unknown roles become customers; errors do not reveal which emails exist
 - **Ownership:** one owner cannot read or change another owner's business, services, hours, bookings, revenue, payout account or cancellations
+- **Demo account:** seeding is repeatable and does not duplicate data or touch other owners; the demo login works only after seeding and exposes no password hash; the demo owner cannot see other owners' data
+- **Refunds:** cancelling a real paid booking asks Paystack for the refund; a refused refund leaves the booking confirmed; cancelling a sample demo booking never calls Paystack (Paystack is replaced by a fake in these tests, so they need no internet)
 
 GitHub Actions runs the same tests against a fresh PostgreSQL database, and builds the React app, on every push.
 
@@ -179,7 +199,7 @@ GitHub Actions runs the same tests against a fresh PostgreSQL database, and buil
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
+| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/demo`, `GET /api/auth/me` |
 | Businesses | `POST /api/businesses`, `GET /api/businesses/mine`, `GET /api/businesses/:slug` |
 | Services | `POST /api/businesses/:businessId/services`, `GET /api/businesses/:slug/services`, `PUT /api/services/:id` |
 | Opening hours | `PUT /api/businesses/:businessId/working-hours`, `GET /api/businesses/:slug/working-hours` |
@@ -200,6 +220,7 @@ nookslot/
       pages/             home, booking, payment confirmation, login, dashboard
   server/                Express API
     db/                  schema.sql and migrations
+    scripts/             seed-demo.js (sample data for the demo account)
     src/
       app.js             Express app (also serves the React build in production)
       index.js           starts the server
@@ -207,7 +228,7 @@ nookslot/
                          bookings, payments, webhooks, dashboard,
                          cancellations, payout
       middleware/        login and role checks
-      lib/               Paystack helper
+      lib/               Paystack helper, demo account constant
     tests/               automated tests
   docs/screenshots/      images used in this README
 ```
@@ -215,10 +236,11 @@ nookslot/
 ## Known limitations
 
 - The demo runs on free hosting, so the first visit after a quiet period takes about a minute while the server wakes up.
+- The shared demo account's data is reset by hand, not on a schedule.
 - Refunds are marked `refunded` when Paystack accepts the request. The final refund result is not tracked yet.
 - No confirmation emails yet.
 - Tests cover the server only; the React app has no automated tests yet.
-- Tests do not call Paystack. Payment start, verification and refunds were tested by hand in Paystack's test mode.
+- Paystack is replaced by a fake in the refund tests. Payment start, verification and real refunds were tested by hand in Paystack's test mode.
 - Customers have no login-based booking history. They book as guests, although the API supports customer accounts.
 - Runs against Paystack test mode only. Real payouts would need verified bank details.
 
